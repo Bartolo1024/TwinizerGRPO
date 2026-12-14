@@ -1,0 +1,15 @@
+# Floor-points VLM dataset (Phase 2, milestone 6). Splits are disjoint by scene seed.
+# Each split: seeds [first, count] and config overrides applied on top of configs/default.yaml.
+common:
+  cameras: {frames_per_camera: 1}   # jitter frames are near-duplicates: one frame per camera
+  render: {depth: false}            # depth is only needed by the multi-image oracle
+splits:
+  train:   {seeds: [10000, 50]}
+  val:     {seeds: [20000, 6]}
+  test_id: {seeds: [30000, 6]}
+  test_ood:
+    fov200:      {seeds: [40000, 2], overrides: {cameras: {fisheye_fov_deg: 200.0}}}
+    high_camera: {seeds: [40100, 2], overrides: {cameras: {height: [6.5, 8.5]}, scene: {room: {wall_height: 9.5}}}}
+    new_floor:   {seeds: [40200, 2], overrides: {scene: {floor_texture_ids: [4, 5]}}}
+    lighting:    {seeds: [40300, 2], overrides: {scene: {light_power: 120.0, light_spacing: 9.0, light_color: [1.0, 0.72, 0.45]}}}
+    layout:      {seeds: [40400, 2], overrides: {scene: {room: {width: [26.0, 34.0], length: [8.0, 10.0]}, n_boxes: [35, 50], box_size: {w: [0.4, 1.6], l: [0.4, 1.2], h: [1.0, 2.6]}, min_gap: 0.8}}}

@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fisheyetwin"
+version = "0.1.0"
+description = "Synthetic multi-camera fisheye environment for floor-homography estimation and floor-plan reconstruction"
+requires-python = ">=3.11"
+dependencies = [
+  "numpy", "scipy", "opencv-python-headless>=4.7", "shapely", "pyyaml", "jsonschema",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+# VLM benchmark (vLLM generation, plots) and SFT. Tested set: torch 2.14.0+cu130, transformers 5.25.1,
+# vllm 0.35.0, peft 0.22.0, trl 1.20.0, accelerate 1.16.0, datasets 5.2.0 (full pin list: requirements/vlm-sft.lock.txt)
+vlm = ["vllm>=0.35", "matplotlib"]
+sft = ["transformers>=5.25", "peft>=0.22", "trl>=1.20", "accelerate>=1.16", "datasets>=5.2"]
+
+[project.scripts]
+fisheyetwin = "fisheyetwin.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["fisheyetwin*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["blender: tests that need a headless Blender (slow)"]

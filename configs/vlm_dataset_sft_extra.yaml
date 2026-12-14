@@ -1,0 +1,9 @@
+# Extra SFT training scenes (pose mode), disjoint by seed from every split in configs/vlm_dataset.yaml
+# (train 10000-10049, val 20000-, test_id 30000-, test_ood 40000-). One episode per camera image:
+# pose targets depend only on the camera, so extra marker layouts of the same image add no pose information.
+common:
+  cameras: {frames_per_camera: 1}
+  render: {depth: false}
+  vlm: {episodes_per_image: 1}
+splits:
+  train_extra: {seeds: [11000, 150]}

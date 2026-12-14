@@ -1,0 +1,20 @@
+# environments and caches
+.venv/
+.venv-*/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+cache/
+# data, model weights and run outputs (large, regenerable)
+data/
+checkpoints/
+results/
+outputs/
+logs/
+solutions/
+reviews/
+*.blend
+*.blend1
+*.exr
+*.safetensors
+*.parquet

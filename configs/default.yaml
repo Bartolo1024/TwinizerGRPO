@@ -1,0 +1,97 @@
+# FisheyeTwin default configuration. A scene is fully determined by (this config, seed).
+
+scene:
+  room:
+    width: [14.0, 22.0]      # X extent (m), sampled uniformly; room spans [0, width] x [0, length]
+    length: [12.0, 18.0]     # Y extent (m)
+    wall_height: 6.8         # also the ceiling height (must exceed max camera height)
+  n_boxes: [5, 30]
+  box_size:
+    w: [0.5, 3.0]            # footprint side 1 (m)
+    l: [0.5, 2.0]            # footprint side 2 (m)
+    h: [0.4, 2.2]            # height (m)
+  yaw_rotated_fraction: 0.5  # fraction of boxes with a random yaw (others axis-aligned)
+  min_gap: 0.4               # minimum free space between boxes (m)
+  wall_margin: 0.4           # minimum distance between boxes and walls (m)
+  n_floor_textures: 4        # procedural floor variants (texture id sampled per scene from 0..n-1)
+  floor_texture_ids: null    # optional explicit list (4 = checkerboard, 5 = dark asphalt: OOD only)
+  light_spacing: 5.0         # one ceiling area light per spacing x spacing (m)
+  light_color: [1.0, 1.0, 1.0]
+  light_power: 200.0         # W per ceiling area light (one per ~5 x 5 m)
+  markers:                   # ArUco markers lying on the floor (used by baseline level 0)
+    enabled: true
+    dictionary: DICT_4X4_100
+    size: 0.8                # side length of the black marker square (m), white border added
+    spacing: 3.0             # one candidate per spacing x spacing cell
+
+cameras:
+  n_cameras: 20
+  frames_per_camera: 5       # each frame = same camera with small pose jitter
+  height: [2.5, 6.0]
+  tilt_max_deg: 25.0         # optical axis deviation from straight down
+  fisheye_fov_deg: 180.0     # Blender FISHEYE_EQUIDISTANT field of view
+  jitter:
+    position: 0.03           # std-dev per axis (m)
+    rotation_deg: 1.0        # std-dev of a random-axis rotation (deg)
+  clearance: 0.3             # min distance between a camera and box tops / walls (m)
+
+render:
+  width: 640
+  height: 640
+  samples: 48
+  denoise: true
+  device: auto               # auto | gpu | cpu
+  depth: true                # write depth/*.exr (ray distance, metres); needed by the oracle
+  blender: blender           # executable
+
+rectified:                   # virtual pinhole camera that defines the homography task
+  hfov_deg: 120.0
+  width: 640
+  height: 640
+
+gt:
+  floorplan_resolution: 0.02 # metres per pixel of gt/floorplan.png
+
+rewards:
+  tau: 0.10                  # homography reward = exp(-err / tau), err in metres
+  grid_step: 8               # rectified pixel grid spacing for homography evaluation
+  max_point_error: 10.0      # per-point error cap (m) (also used for missing/degenerate H)
+  floorplan_resolution: 0.02
+  floorplan_weights: {iou: 0.6, f1: 0.4}
+  floorplan_iou_variant: raw # raw | observable | normalized (all reported; this one enters the reward)
+  combined_weights: {format: 0.1, homography: 0.45, floorplan: 0.45}
+
+baseline:
+  level: 0                   # 0: calibrated + markers, 1: calibrated, no markers (anchor camera)
+  use_gt_masks: true         # segmentation comes from GT masks (flagged in the solution meta)
+  rect_scale: 2.0            # internal rectification upscaling for marker/feature detection
+  grid_resolution: 0.04      # floor occupancy grid (m)
+  anchor_image: cam_000_f00  # level 1: image whose pose is given
+  floorplan_method: combined # carving | contact | combined | majority (see solvers/floorplan_methods.py)
+  # floor carving: a cell is free if >= max(free_min_votes, free_ratio * observations) views see
+  # floor there; outside the room if >= wall_min_votes views see a wall there
+  free_min_votes: 2
+  free_ratio: 0.15
+  wall_min_votes: 2
+  erode_floor: 1             # px of floor-mask erosion before carving
+  # level 1 only
+  feature_scale: 1.5         # internal rectification upscaling for SIFT
+  max_features: 3000
+  min_inliers: 30
+  refine: true
+  refine_max_nfev: 60
+
+vlm:                         # single-image "floor points" episodes (fisheyetwin/vlm)
+  frame: image_up            # camera-centric floor frame: image_up | forward (see geometry/ccf.py)
+  min_tilt_forward_deg: 5.0  # frame=forward: skip cameras closer to nadir (X axis ill-defined)
+  episodes_per_image: 3
+  frames: [0]                # which jitter frames of each camera to use (others are near-duplicates)
+  marker_radius: 11          # px, fixed
+  min_pair_dist_px: 110
+  min_line_dist_px: 35       # no 3 points closer than this to a common line
+  edge_clearance_px: 6       # extra clearance between a marker disc and any non-floor pixel
+  max_point_range: 10.0      # m from the camera foot point (marker candidates and evaluation)
+  eval_step: 20              # rectified grid step for homography evaluation pixels
+  tau: 0.25                  # reward = exp(-mean floor error / tau)
+  max_point_error: 10.0      # m, per-point error cap
+  success_thresholds: [0.10, 0.25, 0.50]
